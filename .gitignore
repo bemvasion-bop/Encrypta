@@ -1,0 +1,40 @@
+# Node
+node_modules/
+
+# React
+dist/
+build/
+
+# Visual Studio
+.vs/
+bin/
+obj/
+
+# Logs
+*.log
+
+# Environment
+.env
+
+# User settings
+*.user
+
+# VS Code
+.vscode/
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Packages
+packages/
+
+# Uploads
+Uploads/
+
+# SQL
+*.mdf
+*.ldf
+
+# JWT Secrets
+appsettings.Development.json
