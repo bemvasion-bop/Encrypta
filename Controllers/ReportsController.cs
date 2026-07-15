@@ -3,6 +3,7 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using SecureFileEncryption.API.Data;
 using SecureFileEncryption.API.Models;
+using System.Diagnostics;
 using System.Security.Claims;
 using System.Text;
 
@@ -10,7 +11,7 @@ namespace SecureFileEncryption.API.Controllers;
 
 [ApiController]
 [Route("api/[controller]")]
-[Authorize(Roles = "Administrator")]
+[Authorize(Roles = "Administrator,Auditor")]
 public class ReportsController : ControllerBase
 {
     private static readonly string[] FileTypeLabels =
@@ -25,10 +26,12 @@ public class ReportsController : ControllerBase
     };
 
     private readonly ApplicationDbContext _context;
+    private readonly ILogger<ReportsController> _logger;
 
-    public ReportsController(ApplicationDbContext context)
+    public ReportsController(ApplicationDbContext context, ILogger<ReportsController> logger)
     {
         _context = context;
+        _logger = logger;
     }
 
     [HttpGet("filter-options")]
@@ -50,7 +53,9 @@ public class ReportsController : ControllerBase
     [HttpGet("dashboard")]
     public async Task<IActionResult> GetDashboard([FromQuery] ReportFilter filter)
     {
-        return Ok(await BuildDashboardReport(filter));
+        return await RunLoggedAsync(
+            "Reports dashboard",
+            async () => Ok(await BuildDashboardReport(filter)));
     }
 
     [HttpGet("file-types")]
@@ -74,7 +79,9 @@ public class ReportsController : ControllerBase
     [HttpGet("top-users")]
     public async Task<IActionResult> GetTopUsers([FromQuery] ReportFilter filter)
     {
-        return Ok(await BuildTopUsersReport(filter));
+        return await RunLoggedAsync(
+            "Reports top-users",
+            async () => Ok(await BuildTopUsersReport(filter)));
     }
 
     [HttpGet("top-departments")]
@@ -86,7 +93,9 @@ public class ReportsController : ControllerBase
     [HttpGet("shared-files")]
     public async Task<IActionResult> GetSharedFiles([FromQuery] ReportFilter filter)
     {
-        return Ok(await BuildSharedFilesReport(filter));
+        return await RunLoggedAsync(
+            "Reports shared-files",
+            async () => Ok(await BuildSharedFilesReport(filter)));
     }
 
     [HttpGet("security-events")]
@@ -254,7 +263,7 @@ public class ReportsController : ControllerBase
         var logs = ApplyActivityFilters(filter)
             .Where(log => log.UserId != null);
 
-        return await logs
+        var rows = await logs
             .GroupBy(log => new
             {
                 log.UserId,
@@ -262,15 +271,25 @@ public class ReportsController : ControllerBase
                 log.UserDepartment,
                 log.UserRole
             })
-            .Select(group => new TopUserDto(
-                group.Key.UserName,
-                group.Key.UserDepartment,
-                group.Key.UserRole,
-                group.Count()))
+            .Select(group => new
+            {
+                User = group.Key.UserName,
+                Department = group.Key.UserDepartment,
+                Role = group.Key.UserRole,
+                ActivityCount = group.Count()
+            })
             .OrderByDescending(item => item.ActivityCount)
             .ThenBy(item => item.User)
             .Take(10)
             .ToListAsync();
+
+        return rows
+            .Select(row => new TopUserDto(
+                row.User,
+                row.Department,
+                row.Role,
+                row.ActivityCount))
+            .ToList();
     }
 
     private async Task<List<TopDepartmentDto>> BuildTopDepartmentsReport(ReportFilter filter)
@@ -317,7 +336,7 @@ public class ReportsController : ControllerBase
 
     private async Task<List<SharedFileReportDto>> BuildSharedFilesReport(ReportFilter filter)
     {
-        return await ApplyShareFilters(filter)
+        var rows = await ApplyShareFilters(filter)
             .GroupBy(row => new
             {
                 row.Share.FileId,
@@ -325,15 +344,25 @@ public class ReportsController : ControllerBase
                 row.Owner,
                 row.DepartmentName
             })
-            .Select(group => new SharedFileReportDto(
-                group.Key.FileName,
-                group.Key.Owner,
-                group.Key.DepartmentName,
-                group.Count()))
+            .Select(group => new
+            {
+                Filename = group.Key.FileName,
+                Owner = group.Key.Owner,
+                Department = group.Key.DepartmentName,
+                ShareCount = group.Count()
+            })
             .OrderByDescending(row => row.ShareCount)
             .ThenBy(row => row.Filename)
             .Take(10)
             .ToListAsync();
+
+        return rows
+            .Select(row => new SharedFileReportDto(
+                row.Filename,
+                row.Owner,
+                row.Department,
+                row.ShareCount))
+            .ToList();
     }
 
     private async Task<object> BuildSecurityEventsReport(ReportFilter filter)
@@ -660,6 +689,34 @@ public class ReportsController : ControllerBase
             UserId = GetCurrentUserId(),
             UserName = User.FindFirst(ClaimTypes.Name)?.Value ?? string.Empty
         });
+    }
+
+    private async Task<IActionResult> RunLoggedAsync(
+        string endpointName,
+        Func<Task<IActionResult>> action)
+    {
+        var stopwatch = Stopwatch.StartNew();
+        _logger.LogInformation("{EndpointName} endpoint entered.", endpointName);
+
+        try
+        {
+            _logger.LogInformation("{EndpointName} database query started.", endpointName);
+            var result = await action();
+            _logger.LogInformation(
+                "{EndpointName} completed in {ElapsedMilliseconds} ms.",
+                endpointName,
+                stopwatch.ElapsedMilliseconds);
+            return result;
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(
+                ex,
+                "{EndpointName} failed after {ElapsedMilliseconds} ms.",
+                endpointName,
+                stopwatch.ElapsedMilliseconds);
+            throw;
+        }
     }
 
     private int? GetCurrentUserId()

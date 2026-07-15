@@ -23,6 +23,7 @@ public class DepartmentsController : ControllerBase
     public async Task<IActionResult> GetDepartments()
     {
         var departments = await _context.Departments
+            .AsNoTracking()
             .OrderBy(d => d.DepartmentName)
             .Select(d => new
             {
@@ -33,6 +34,41 @@ public class DepartmentsController : ControllerBase
             .ToListAsync();
 
         return Ok(departments);
+    }
+
+    [HttpGet("{id}/employees")]
+    public async Task<IActionResult> GetDepartmentEmployees(int id)
+    {
+        var department = await _context.Departments
+            .AsNoTracking()
+            .FirstOrDefaultAsync(d => d.Id == id);
+
+        if (department == null)
+        {
+            return NotFound("Department not found");
+        }
+
+        var employees = await _context.Users
+            .AsNoTracking()
+            .Where(u => u.DepartmentId == id)
+            .OrderBy(u => u.FullName)
+            .Select(u => new
+            {
+                u.Id,
+                u.FullName,
+                u.Email,
+                Role = u.Role.RoleName,
+                u.IsActive,
+                u.CreatedAt
+            })
+            .ToListAsync();
+
+        return Ok(new
+        {
+            departmentName = department.DepartmentName,
+            totalEmployees = employees.Count,
+            employees
+        });
     }
 
     [HttpPost]
@@ -83,7 +119,6 @@ public class DepartmentsController : ControllerBase
     public async Task<IActionResult> DeleteDepartment(int id)
     {
         var department = await _context.Departments
-            .Include(d => d.Users)
             .FirstOrDefaultAsync(d => d.Id == id);
 
         if (department == null)
@@ -91,7 +126,7 @@ public class DepartmentsController : ControllerBase
             return NotFound("Department not found");
         }
 
-        if (department.Users.Any())
+        if (await _context.Users.AsNoTracking().AnyAsync(user => user.DepartmentId == id))
         {
             return BadRequest("Department has assigned users");
         }

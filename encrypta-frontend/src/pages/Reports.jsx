@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import {
   Bar,
   Doughnut,
@@ -59,7 +59,6 @@ const reportOptions = [
 function Reports() {
   const currentUser = getCurrentUser();
   const role = currentUser?.role || "";
-  const hasLoadedReports = useRef(false);
   const [filters, setFilters] = useState({
     dateFrom: "",
     dateTo: "",
@@ -182,12 +181,7 @@ function Reports() {
     };
 
     loadOptions();
-
-    if (!hasLoadedReports.current) {
-      hasLoadedReports.current = true;
-      loadReports();
-    }
-  }, [loadReports]);
+  }, []);
 
   const updateFilter = (event) => {
     const { name, value } = event.target;

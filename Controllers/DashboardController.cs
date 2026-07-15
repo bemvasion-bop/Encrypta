@@ -1,7 +1,8 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
-using System.Security.Claims;
+using Microsoft.EntityFrameworkCore;
 using SecureFileEncryption.API.Data;
+using System.Security.Claims;
 
 namespace SecureFileEncryption.API.Controllers;
 
@@ -18,7 +19,7 @@ public class DashboardController : ControllerBase
     }
 
     [HttpGet("stats")]
-    public IActionResult GetStats()
+    public async Task<IActionResult> GetStats()
     {
         var userIdClaim = User.FindFirst(ClaimTypes.NameIdentifier);
 
@@ -27,48 +28,55 @@ public class DashboardController : ControllerBase
             return Unauthorized();
         }
 
-        int ownerId = int.Parse(userIdClaim.Value);
+        var ownerId = int.Parse(userIdClaim.Value);
 
         if (User.IsInRole("Administrator"))
         {
             return Ok(new
             {
-                totalUsers = _context.Users.Count(),
-                totalDepartments = _context.Departments.Count(),
-                totalFiles = _context.Files.Count(),
-                encryptedFiles = _context.Files.Count(f => f.IsEncrypted),
-                archivedFiles = _context.Files.Count(f => f.IsArchived),
-                totalLogs = _context.ActivityLogs.Count(),
-                filesShared = _context.FileShares.Count(fs => !fs.IsRevoked),
-                sharedUsers = _context.FileShares
+                totalUsers = await _context.Users.AsNoTracking().CountAsync(),
+                totalDepartments = await _context.Departments.AsNoTracking().CountAsync(),
+                totalFiles = await _context.Files.AsNoTracking().CountAsync(),
+                encryptedFiles = await _context.Files.AsNoTracking().CountAsync(f => f.IsEncrypted),
+                archivedFiles = await _context.Files.AsNoTracking().CountAsync(f => f.IsArchived),
+                totalLogs = await _context.ActivityLogs.AsNoTracking().CountAsync(),
+                filesShared = await _context.FileShares.AsNoTracking().CountAsync(fs => !fs.IsRevoked),
+                sharedUsers = await _context.FileShares
+                    .AsNoTracking()
                     .Where(fs => !fs.IsRevoked)
                     .Select(fs => fs.SharedWithUserId)
                     .Distinct()
-                    .Count(),
-                failedLogins = _context.SecurityAlerts.Count(a => a.AlertType == "Failed Login"),
-                lockedAccounts = _context.Users.Count(u => u.LockoutEnd != null && u.LockoutEnd > DateTime.UtcNow),
-                activeSessions = _context.Sessions.Count(s => s.IsActive),
-                integrityFailures = _context.SecurityAlerts.Count(a => a.AlertType == "Integrity Violation"),
-                expiredSharedFiles = _context.FileShares.Count(fs =>
+                    .CountAsync(),
+                failedLogins = await _context.SecurityAlerts.AsNoTracking().CountAsync(a => a.AlertType == "Failed Login"),
+                lockedAccounts = await _context.Users.AsNoTracking().CountAsync(u =>
+                    u.LockoutEnd != null && u.LockoutEnd > DateTime.UtcNow),
+                activeSessions = await _context.Sessions.AsNoTracking().CountAsync(s => s.IsActive),
+                integrityFailures = await _context.SecurityAlerts.AsNoTracking().CountAsync(a =>
+                    a.AlertType == "Integrity Violation"),
+                expiredSharedFiles = await _context.FileShares.AsNoTracking().CountAsync(fs =>
                     fs.ExpirationDate != null && fs.ExpirationDate.Value.Date < DateTime.UtcNow.Date),
-                securityAlerts = _context.SecurityAlerts.Count(a => !a.IsResolved),
-                recentActivities = GetRecentActivities()
+                securityAlerts = await _context.SecurityAlerts.AsNoTracking().CountAsync(a => !a.IsResolved),
+                recentActivities = await GetRecentActivitiesAsync()
             });
         }
 
         if (User.IsInRole("Auditor"))
         {
-            var sharedFileNames = _context.FileShares
+            // Materialize the shared file names first to avoid subquery blocking
+            var sharedFileNames = await _context.FileShares
+                .AsNoTracking()
                 .Where(share =>
                     share.SharedWithUserId == ownerId &&
                     !share.IsRevoked &&
                     (share.ExpirationDate == null || share.ExpirationDate.Value.Date >= DateTime.UtcNow.Date))
-                .Select(share => share.File.OriginalFileName);
+                .Select(share => share.File.OriginalFileName)
+                .ToListAsync();
 
             var accessibleLogs = _context.ActivityLogs
+                .AsNoTracking()
                 .Where(a => a.UserId == ownerId || sharedFileNames.Contains(a.FileName));
 
-            var securityEvents = accessibleLogs.Count(a =>
+            var securityEvents = await accessibleLogs.CountAsync(a =>
                 a.Action.Contains("Disable") ||
                 a.Action.Contains("Delete") ||
                 a.Action.Contains("Archive") ||
@@ -77,13 +85,13 @@ public class DashboardController : ControllerBase
 
             return Ok(new
             {
-                totalActivities = accessibleLogs.Count(),
-                filesReviewed = _context.FileShares.Count(share =>
+                totalActivities = await accessibleLogs.CountAsync(),
+                filesReviewed = await _context.FileShares.AsNoTracking().CountAsync(share =>
                     share.SharedWithUserId == ownerId &&
                     !share.IsRevoked &&
                     (share.ExpirationDate == null || share.ExpirationDate.Value.Date >= DateTime.UtcNow.Date)),
                 securityEvents,
-                recentActivities = accessibleLogs
+                recentActivities = await accessibleLogs
                     .OrderByDescending(a => a.Timestamp)
                     .Take(5)
                     .Select(a => new
@@ -92,30 +100,26 @@ public class DashboardController : ControllerBase
                         a.FileName,
                         a.Timestamp
                     })
-                    .ToList()
+                    .ToListAsync()
             });
         }
 
-        var totalFiles = _context.Files.Count(f => f.OwnerId == ownerId);
-
-        var encryptedFiles = _context.Files
-            .Count(f => f.OwnerId == ownerId && f.IsEncrypted);
-
-        var archivedFiles = _context.Files
-            .Count(f => f.OwnerId == ownerId && f.IsArchived);
-
-        var totalLogs = _context.ActivityLogs.Count(a => a.UserId == ownerId);
-
-        var filesSharedByMe = _context.FileShares.Count(fs =>
+        var totalFiles = await _context.Files.AsNoTracking().CountAsync(f => f.OwnerId == ownerId);
+        var encryptedFiles = await _context.Files.AsNoTracking().CountAsync(f =>
+            f.OwnerId == ownerId && f.IsEncrypted);
+        var archivedFiles = await _context.Files.AsNoTracking().CountAsync(f =>
+            f.OwnerId == ownerId && f.IsArchived);
+        var totalLogs = await _context.ActivityLogs.AsNoTracking().CountAsync(a => a.UserId == ownerId);
+        var filesSharedByMe = await _context.FileShares.AsNoTracking().CountAsync(fs =>
             fs.SharedByUserId == ownerId &&
             !fs.IsRevoked);
-
-        var filesSharedWithMe = _context.FileShares.Count(fs =>
+        var filesSharedWithMe = await _context.FileShares.AsNoTracking().CountAsync(fs =>
             fs.SharedWithUserId == ownerId &&
             !fs.IsRevoked &&
             (fs.ExpirationDate == null || fs.ExpirationDate.Value.Date >= DateTime.UtcNow.Date));
 
-        var recentActivities = _context.ActivityLogs
+        var recentActivities = await _context.ActivityLogs
+            .AsNoTracking()
             .Where(a => a.UserId == ownerId)
             .OrderByDescending(a => a.Timestamp)
             .Take(5)
@@ -125,7 +129,7 @@ public class DashboardController : ControllerBase
                 a.FileName,
                 a.Timestamp
             })
-            .ToList();
+            .ToListAsync();
 
         return Ok(new
         {
@@ -140,9 +144,9 @@ public class DashboardController : ControllerBase
     }
 
     [HttpGet("recent")]
-    public IActionResult GetRecentActivity()
+    public async Task<IActionResult> GetRecentActivity()
     {
-        var query = _context.ActivityLogs.AsQueryable();
+        var query = _context.ActivityLogs.AsNoTracking().AsQueryable();
 
         if (User.IsInRole("Employee") || User.IsInRole("Auditor"))
         {
@@ -155,12 +159,15 @@ public class DashboardController : ControllerBase
 
             if (User.IsInRole("Auditor"))
             {
-                var sharedFileNames = _context.FileShares
+                // Materialize the shared file names first to avoid subquery blocking
+                var sharedFileNames = await _context.FileShares
+                    .AsNoTracking()
                     .Where(share =>
                         share.SharedWithUserId == userId &&
                         !share.IsRevoked &&
                         (share.ExpirationDate == null || share.ExpirationDate.Value.Date >= DateTime.UtcNow.Date))
-                    .Select(share => share.File.OriginalFileName);
+                    .Select(share => share.File.OriginalFileName)
+                    .ToListAsync();
 
                 query = query.Where(a => a.UserId == userId || sharedFileNames.Contains(a.FileName));
             }
@@ -170,7 +177,7 @@ public class DashboardController : ControllerBase
             }
         }
 
-        var recentLogs = query
+        var recentLogs = await query
             .OrderByDescending(a => a.Timestamp)
             .Take(5)
             .Select(a => new
@@ -179,14 +186,15 @@ public class DashboardController : ControllerBase
                 a.FileName,
                 a.Timestamp
             })
-            .ToList();
+            .ToListAsync();
 
         return Ok(recentLogs);
     }
 
-    private object GetRecentActivities()
+    private async Task<object> GetRecentActivitiesAsync()
     {
-        return _context.ActivityLogs
+        return await _context.ActivityLogs
+            .AsNoTracking()
             .OrderByDescending(a => a.Timestamp)
             .Take(5)
             .Select(a => new
@@ -195,6 +203,6 @@ public class DashboardController : ControllerBase
                 a.FileName,
                 a.Timestamp
             })
-            .ToList();
+            .ToListAsync();
     }
 }

@@ -145,7 +145,7 @@ public class FileSharesController : ControllerBase
         return Ok(new { Message = "File shared successfully" });
     }
 
-    [Authorize(Roles = "Employee,Auditor")]
+    [Authorize(Roles = "Employee")]
     [HttpGet("shared-with-me")]
     public async Task<IActionResult> GetSharedWithMe(
         int pageNumber = 1,

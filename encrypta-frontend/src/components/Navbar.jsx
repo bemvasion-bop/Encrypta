@@ -28,7 +28,8 @@ function Navbar() {
     ],
     Auditor: [
       { to: "/dashboard", label: "Dashboard", icon: "bi-speedometer2" },
-      { to: "/shared-with-me", label: "Shared With Me", icon: "bi-inbox" },
+      { to: "/admin-files", label: "File Oversight", icon: "bi-folder-check" },
+      { to: "/reports", label: "Reports", icon: "bi-bar-chart" },
       { to: "/logs", label: "Activity Logs", icon: "bi-clock-history" },
       { to: "/settings", label: "Settings", icon: "bi-gear" },
     ],

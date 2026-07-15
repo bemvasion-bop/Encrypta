@@ -498,7 +498,7 @@ public class FilesController : ControllerBase
         });
     }
 
-    [Authorize(Roles = "Administrator")]
+    [Authorize(Roles = "Administrator,Auditor")]
     [HttpGet("admin-overview")]
     public async Task<IActionResult> GetAdminFileOverview(
         int pageNumber = 1,
@@ -745,7 +745,7 @@ public class FilesController : ControllerBase
         }
     }
 
-    [Authorize(Roles = "Employee,Auditor")]
+    [Authorize(Roles = "Employee")]
     [HttpGet("download/{id}")]
     public async Task<IActionResult> DownloadFile(int id)
     {
@@ -825,7 +825,7 @@ public class FilesController : ControllerBase
         return File(fileBytes, "application/octet-stream", fileRecord.OriginalFileName);
     }
 
-    [Authorize(Roles = "Employee,Auditor")]
+    [Authorize(Roles = "Employee")]
     [HttpGet("view/{id}")]
     public async Task<IActionResult> ViewFile(int id)
     {
@@ -928,4 +928,3 @@ public class FilesController : ControllerBase
         };
     }
 }
-

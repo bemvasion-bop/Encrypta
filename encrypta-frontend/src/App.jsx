@@ -33,18 +33,18 @@ function App() {
   return (
     <Routes>
       <Route path="/" element={<Login />} />
-      <Route path="/dashboard" element={<Dashboard />} />
+      <Route path="/dashboard" element={<RoleRoute allowedRoles={["Administrator", "Employee", "Auditor"]}><Dashboard /></RoleRoute>} />
       <Route path="/files" element={<RoleRoute allowedRoles={["Employee"]}><Files /></RoleRoute>} />
-      <Route path="/shared-with-me" element={<RoleRoute allowedRoles={["Employee", "Auditor"]}><SharedWithMe /></RoleRoute>} />
+      <Route path="/shared-with-me" element={<RoleRoute allowedRoles={["Employee"]}><SharedWithMe /></RoleRoute>} />
       <Route path="/shared-by-me" element={<RoleRoute allowedRoles={["Employee"]}><SharedByMe /></RoleRoute>} />
       <Route path="/recycle-bin" element={<RoleRoute allowedRoles={["Employee"]}><RecycleBin /></RoleRoute>} />
-      <Route path="/logs" element={<ActivityLogs />} />
+      <Route path="/logs" element={<RoleRoute allowedRoles={["Administrator", "Employee", "Auditor"]}><ActivityLogs /></RoleRoute>} />
       <Route path="/users" element={<RoleRoute allowedRoles={["Administrator"]}><UserManagement /></RoleRoute>} />
-      <Route path="/admin-files" element={<RoleRoute allowedRoles={["Administrator"]}><AdminFiles /></RoleRoute>} />
+      <Route path="/admin-files" element={<RoleRoute allowedRoles={["Administrator", "Auditor"]}><AdminFiles /></RoleRoute>} />
       <Route path="/departments" element={<RoleRoute allowedRoles={["Administrator"]}><Departments /></RoleRoute>} />
-      <Route path="/reports" element={<RoleRoute allowedRoles={["Administrator"]}><Reports /></RoleRoute>} />
+      <Route path="/reports" element={<RoleRoute allowedRoles={["Administrator", "Auditor"]}><Reports /></RoleRoute>} />
       <Route path="/settings" element={<RoleRoute allowedRoles={["Administrator", "Employee", "Auditor"]}><Settings /></RoleRoute>} />
-      <Route path="/change-password" element={<ChangePassword />} />
+      <Route path="/change-password" element={<RoleRoute allowedRoles={["Administrator", "Employee", "Auditor"]}><ChangePassword /></RoleRoute>} />
     </Routes>
   );
 }

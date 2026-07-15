@@ -144,6 +144,19 @@ namespace SecureFileEncryption.API.Data
                 .HasForeignKey(s => s.UserId)
                 .OnDelete(DeleteBehavior.Cascade);
 
+            // Performance indexes for UserSession queries (session validation middleware)
+            modelBuilder.Entity<UserSession>()
+                .HasIndex(s => s.Id);
+
+            modelBuilder.Entity<UserSession>()
+                .HasIndex(s => s.IsActive);
+
+            modelBuilder.Entity<UserSession>()
+                .HasIndex(s => s.LastActivity);
+
+            modelBuilder.Entity<UserSession>()
+                .HasIndex(s => s.UserId);
+
             modelBuilder.Entity<SecurityAlert>()
                 .HasOne(a => a.User)
                 .WithMany()

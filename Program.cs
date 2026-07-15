@@ -93,7 +93,18 @@ app.Use(async (context, next) =>
         {
             using var scope = context.RequestServices.CreateScope();
             var dbContext = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
-            var session = await dbContext.Sessions.FindAsync(sessionId);
+            
+            // Use AsNoTracking for read-only session validation
+            var session = await dbContext.Sessions
+                .AsNoTracking()
+                .Where(s => s.Id == sessionId)
+                .Select(s => new
+                {
+                    s.Id,
+                    s.IsActive,
+                    s.LastActivity
+                })
+                .FirstOrDefaultAsync();
 
             if (session == null || !session.IsActive)
             {
@@ -102,8 +113,14 @@ app.Use(async (context, next) =>
                 return;
             }
 
-            session.LastActivity = DateTime.UtcNow;
-            await dbContext.SaveChangesAsync();
+            // Only update LastActivity if more than 1 minute has passed
+            if (session.LastActivity <= DateTime.UtcNow.AddMinutes(-1))
+            {
+                await dbContext.Sessions
+                    .Where(s => s.Id == sessionId)
+                    .ExecuteUpdateAsync(setters =>
+                        setters.SetProperty(s => s.LastActivity, DateTime.UtcNow));
+            }
         }
     }
 

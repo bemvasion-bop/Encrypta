@@ -50,7 +50,7 @@ public class EncryptionService
 
         byte[] iv = new byte[16];
 
-        inputStream.Read(iv, 0, iv.Length);
+        inputStream.ReadExactly(iv);
 
         aes.Key = _key;
         aes.IV = iv;

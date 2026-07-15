@@ -176,7 +176,6 @@ public class AuthController : ControllerBase
 
         _context.Sessions.Add(session);
         AddActivityLog("Login", user.Email, user.Id, user.FullName);
-        AddActivityLog("Session Created", user.Email, user.Id, user.FullName);
         AddSecurityAlert("New Login", $"{user.FullName} signed in.", "Low", user);
         await _context.SaveChangesAsync();
 
@@ -253,9 +252,14 @@ public class AuthController : ControllerBase
 
         if (session != null)
         {
+            var userId = session.UserId;
+            var userEmail = session.User.Email;
+            var userName = session.User.FullName;
+            
             session.IsActive = false;
             session.LogoutTime = DateTime.UtcNow;
-            AddActivityLog("Session Ended", session.User.Email, session.UserId, session.User.FullName);
+            
+            AddActivityLog("Logout", userEmail, userId, userName);
             await _context.SaveChangesAsync();
         }
 
@@ -314,7 +318,6 @@ public class AuthController : ControllerBase
 
         session.IsActive = false;
         session.LogoutTime = DateTime.UtcNow;
-        AddActivityLog("Session Ended", session.User.Email, session.UserId, session.User.FullName);
         await _context.SaveChangesAsync();
 
         return Ok(new { message = "Session terminated." });
