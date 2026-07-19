@@ -9,12 +9,27 @@ public class EncryptionService
 
     public EncryptionService(IConfiguration configuration)
     {
-          var key =
-        Environment.GetEnvironmentVariable("AES_KEY");
+        string? key = null;
 
+        // Priority 1: Environment Variable
+        key = Environment.GetEnvironmentVariable("AES_KEY");
+
+        // Priority 2: Secrets/encryption.key
         if (string.IsNullOrEmpty(key))
         {
-            throw new Exception("AES_KEY not found.");
+            var secretFilePath = Path.Combine(AppContext.BaseDirectory, "Secrets", "encryption.key");
+            
+            if (File.Exists(secretFilePath))
+            {
+                key = File.ReadAllText(secretFilePath).Trim();
+            }
+        }
+
+        // Validation
+        if (string.IsNullOrEmpty(key))
+        {
+            throw new Exception("AES_KEY not found. The application requires an AES encryption key to be configured. " +
+                "Please set the AES_KEY environment variable or create a Secrets/encryption.key file.");
         }
 
         _key = Convert.FromBase64String(key);

@@ -8,8 +8,14 @@ using DotNetEnv;
 using SecureFileEncryption.API.Models;
 
 
-Env.Load();
-
+try
+{
+    Env.Load();
+}
+catch
+{
+    // Ignore if .env does not exist
+}
 var builder = WebApplication.CreateBuilder(args);
 
 // Add services to the container.
@@ -64,15 +70,33 @@ builder.Services.AddCors(options =>
     options.AddPolicy("AllowReact",
         policy =>
         {
-            policy.WithOrigins("http://localhost:5173")
-                  .AllowAnyHeader()
-                  .AllowAnyMethod();
+            if (builder.Environment.IsDevelopment())
+            {
+                // Development: Allow localhost:5173
+                policy.WithOrigins("http://localhost:5173")
+                      .AllowAnyHeader()
+                      .AllowAnyMethod();
+            }
+            else
+            {
+                // Production: Allow same-origin requests
+                policy.AllowAnyOrigin()
+                      .AllowAnyHeader()
+                      .AllowAnyMethod();
+            }
         });
 });
 
 var app = builder.Build();
 
-await EnsureDefaultAdministratorAsync(app.Services);
+// Ensure Uploads folder exists
+var uploadsPath = Path.Combine(app.Environment.ContentRootPath, "Uploads");
+if (!Directory.Exists(uploadsPath))
+{
+    Directory.CreateDirectory(uploadsPath);
+}
+
+//await EnsureDefaultAdministratorAsync(app.Services);
 
 // Configure the HTTP request pipeline.
 if (app.Environment.IsDevelopment())
@@ -81,6 +105,11 @@ if (app.Environment.IsDevelopment())
 }
 
 app.UseHttpsRedirection();
+
+// Serve static files from wwwroot
+app.UseDefaultFiles();
+app.UseStaticFiles();
+
 app.UseCors("AllowReact");
 app.UseAuthentication();
 app.Use(async (context, next) =>
@@ -129,6 +158,9 @@ app.Use(async (context, next) =>
 app.UseAuthorization();
 
 app.MapControllers();
+
+// SPA fallback - serve index.html for non-API routes
+app.MapFallbackToFile("index.html");
 
 app.Run();
 

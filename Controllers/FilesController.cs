@@ -508,43 +508,26 @@ public class FilesController : ControllerBase
         string sharingFilter = "All",
         string sortBy = "Newest")
     {
-        // Build a single optimized query
-        var query = _context.Files
-            .AsNoTracking()
-            .Join(
-                _context.Users.AsNoTracking(),
-                file => file.OwnerId,
-                user => user.Id,
-                (file, user) => new { File = file, User = user })
-            .Join(
-                _context.Departments.AsNoTracking(),
-                fu => fu.User.DepartmentId,
-                dept => dept.Id,
-                (fu, dept) => new { fu.File, fu.User, Department = dept })
-            .Join(
-                _context.Roles.AsNoTracking(),
-                fud => fud.User.RoleId,
-                role => role.Id,
-                (fud, role) => new { fud.File, fud.User, fud.Department, Role = role })
-            .GroupJoin(
-                _context.FileShares.AsNoTracking().Where(share => !share.IsRevoked),
-                fudr => fudr.File.Id,
-                share => share.FileId,
-                (fudr, shares) => new
-                {
-                    fudr.File.Id,
-                    FileName = fudr.File.OriginalFileName,
-                    fudr.File.FileSize,
-                    fudr.File.UploadedAt,
-                    fudr.File.IsEncrypted,
-                    fudr.File.IsArchived,
-                    fudr.File.IntegrityFailureCount,
-                    Owner = fudr.User.FullName,
-                    OwnerEmail = fudr.User.Email,
-                    OwnerDepartment = fudr.Department.DepartmentName,
-                    OwnerRole = fudr.Role.RoleName,
-                    ShareCount = shares.Count()
-                });
+        // Build query with owner information via JOIN
+        var query = from file in _context.Files.AsNoTracking()
+                    join owner in _context.Users.AsNoTracking() on file.OwnerId equals owner.Id
+                    join dept in _context.Departments.AsNoTracking() on owner.DepartmentId equals dept.Id
+                    join role in _context.Roles.AsNoTracking() on owner.RoleId equals role.Id
+                    select new
+                    {
+                        file.Id,
+                        FileName = file.OriginalFileName,
+                        file.FileSize,
+                        file.UploadedAt,
+                        file.IsEncrypted,
+                        file.IsArchived,
+                        file.IntegrityFailureCount,
+                        Owner = owner.FullName,
+                        OwnerEmail = owner.Email,
+                        OwnerDepartment = dept.DepartmentName,
+                        OwnerRole = role.RoleName,
+                        file.OwnerId
+                    };
 
         // Apply search filter
         if (!string.IsNullOrWhiteSpace(searchTerm))
@@ -566,13 +549,25 @@ public class FilesController : ControllerBase
             _ => query
         };
 
-        // Apply sharing filter
-        query = sharingFilter switch
+        // For sharing filter, we need to count shares
+        if (sharingFilter == "Shared")
         {
-            "Shared" => query.Where(row => row.ShareCount > 0),
-            "NotShared" => query.Where(row => row.ShareCount == 0),
-            _ => query
-        };
+            var sharedFileIds = await _context.FileShares
+                .Where(fs => !fs.IsRevoked)
+                .Select(fs => fs.FileId)
+                .Distinct()
+                .ToListAsync();
+            query = query.Where(row => sharedFileIds.Contains(row.Id));
+        }
+        else if (sharingFilter == "NotShared")
+        {
+            var sharedFileIds = await _context.FileShares
+                .Where(fs => !fs.IsRevoked)
+                .Select(fs => fs.FileId)
+                .Distinct()
+                .ToListAsync();
+            query = query.Where(row => !sharedFileIds.Contains(row.Id));
+        }
 
         var totalFiles = await query.CountAsync();
 
@@ -591,8 +586,18 @@ public class FilesController : ControllerBase
             .Take(pageSize)
             .ToListAsync();
 
-        // Only fetch shares for the files on the current page
-        var fileIds = files.Select(file => file.Id).ToList();
+        // Get share counts for the current page files
+        var fileIds = files.Select(f => f.Id).ToList();
+        var shareCounts = await _context.FileShares
+            .AsNoTracking()
+            .Where(fs => fileIds.Contains(fs.FileId) && !fs.IsRevoked)
+            .GroupBy(fs => fs.FileId)
+            .Select(g => new { FileId = g.Key, Count = g.Count() })
+            .ToListAsync();
+
+        var shareCountDict = shareCounts.ToDictionary(sc => sc.FileId, sc => sc.Count);
+
+        // Fetch shares for the files on the current page
         var shares = await _context.FileShares
             .AsNoTracking()
             .Where(share => fileIds.Contains(share.FileId))
@@ -656,7 +661,7 @@ public class FilesController : ControllerBase
                 file.OwnerEmail,
                 file.OwnerDepartment,
                 file.OwnerRole,
-                file.ShareCount,
+                ShareCount = shareCountDict.ContainsKey(file.Id) ? shareCountDict[file.Id] : 0,
                 Shares = shares.Where(share => share.FileId == file.Id).ToList()
             })
         });

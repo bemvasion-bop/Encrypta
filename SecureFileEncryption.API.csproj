@@ -4,6 +4,8 @@
     <TargetFramework>net10.0</TargetFramework>
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
+    <SpaRoot>encrypta-frontend\</SpaRoot>
+    <DefaultItemExcludes>$(DefaultItemExcludes);$(SpaRoot)node_modules\**</DefaultItemExcludes>
   </PropertyGroup>
 
   <ItemGroup>
@@ -21,5 +23,48 @@
     </PackageReference>
     <PackageReference Include="System.IdentityModel.Tokens.Jwt" Version="8.19.1" />
   </ItemGroup>
+
+  <ItemGroup>
+    <!-- Exclude artifacts and React source from compilation -->
+    <Content Remove="artifacts\**" />
+    <Content Remove="encrypta-frontend\**" />
+    <None Remove="artifacts\**" />
+    <None Remove="encrypta-frontend\**" />
+    
+    <!-- Include React build output in wwwroot -->
+    <Content Include="wwwroot\**" CopyToPublishDirectory="PreserveNewest" />
+  </ItemGroup>
+
+  <Target Name="BuildReactApp" BeforeTargets="Build" Condition="'$(Configuration)' == 'Release' Or '$(PublishProfile)' != ''">
+    <Message Text="Building React application..." Importance="high" />
+    
+    <!-- Install npm dependencies -->
+    <Exec Command="npm install" WorkingDirectory="$(SpaRoot)" />
+    
+    <!-- Build React app -->
+    <Exec Command="npm run build" WorkingDirectory="$(SpaRoot)" />
+  </Target>
+
+  <Target Name="PublishReactApp" AfterTargets="ComputeFilesToPublish">
+    <Message Text="Publishing React application to wwwroot..." Importance="high" />
+    
+    <ItemGroup>
+      <!-- Include all files from React dist folder -->
+      <ReactDistFiles Include="$(SpaRoot)dist\**\*" />
+      <ResolvedFileToPublish Include="@(ReactDistFiles->'%(FullPath)')" Exclude="@(ResolvedFileToPublish)">
+        <RelativePath>wwwroot\%(ReactDistFiles.RecursiveDir)%(ReactDistFiles.Filename)%(ReactDistFiles.Extension)</RelativePath>
+        <CopyToPublishDirectory>PreserveNewest</CopyToPublishDirectory>
+        <ExcludeFromSingleFile>true</ExcludeFromSingleFile>
+      </ResolvedFileToPublish>
+    </ItemGroup>
+  </Target>
+
+  <Target Name="EnsureUploadsFolder" BeforeTargets="Build">
+    <MakeDir Directories="$(ProjectDir)Uploads" Condition="!Exists('$(ProjectDir)Uploads')" />
+  </Target>
+
+  <Target Name="PublishUploadsFolder" AfterTargets="Publish">
+    <MakeDir Directories="$(PublishDir)Uploads" Condition="!Exists('$(PublishDir)Uploads')" />
+  </Target>
 
 </Project>

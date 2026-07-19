@@ -373,7 +373,7 @@ function SharedByMe() {
                     <th>Watermark</th>
                     <th>Status</th>
                     <th>Shared Date</th>
-                    <th className="sharing-actions-column">Actions</th>
+                    <th className="actions-column-compact">Actions</th>
                   </tr>
                 </thead>
 
@@ -413,39 +413,39 @@ function SharedByMe() {
                         <td>
                           <div className="table-actions">
                             <button
-                              className="btn btn-outline-primary btn-sm text-nowrap sharing-action-button"
+                              className="btn-icon-action"
                               data-bs-toggle="modal"
                               data-bs-target="#permissionModal"
                               onClick={() => openPermissionModal(share)}
                               disabled={share.isRevoked}
+                              title="Change Permission"
                             >
                               <i className="bi bi-pencil-square" aria-hidden="true"></i>
-                              Change Permission
                             </button>
 
                             <button
-                              className="btn btn-danger btn-sm text-nowrap sharing-action-button"
+                              className="btn-icon-action btn-icon-danger"
                               onClick={() => revokeShare(share)}
                               disabled={share.isRevoked}
+                              title="Revoke Access"
                             >
                               <i className="bi bi-slash-circle" aria-hidden="true"></i>
-                              Revoke Access
                             </button>
 
                             <button
-                              className="btn btn-outline-primary btn-sm text-nowrap sharing-action-button"
+                              className="btn-icon-action"
                               onClick={() => extendShare(share)}
+                              title="Extend Access"
                             >
                               <i className="bi bi-calendar-plus" aria-hidden="true"></i>
-                              Extend
                             </button>
 
                             <button
-                              className="btn btn-outline-danger btn-sm text-nowrap sharing-action-button"
+                              className="btn-icon-action btn-icon-danger"
                               onClick={() => removeShare(share)}
+                              title="Remove Share"
                             >
                               <i className="bi bi-trash" aria-hidden="true"></i>
-                              Remove
                             </button>
                           </div>
                         </td>

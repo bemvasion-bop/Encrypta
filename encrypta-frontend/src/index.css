@@ -372,6 +372,10 @@ body {
   min-width: 360px;
 }
 
+.actions-column-compact {
+  min-width: 180px;
+}
+
 .file-action-button {
   min-width: 76px;
 }
@@ -390,6 +394,96 @@ body {
 
 .sharing-action-button {
   min-width: 86px;
+}
+
+/* Text-based action buttons (My Files) */
+.btn-text-action {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4rem;
+  min-height: 2rem;
+  padding: 0.35rem 0.65rem;
+  border: 0;
+  border-radius: var(--encrypta-radius);
+  background: transparent;
+  color: var(--encrypta-gray-700);
+  font-size: 0.8125rem;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: all 0.15s ease-in-out;
+}
+
+.btn-text-action:hover {
+  background: var(--encrypta-gray-100);
+  color: var(--encrypta-primary);
+}
+
+.btn-text-action:active {
+  background: var(--encrypta-gray-200);
+  transform: scale(0.98);
+}
+
+.btn-text-action i {
+  font-size: 0.9rem;
+}
+
+.btn-text-action:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.btn-text-action:disabled:hover {
+  background: transparent;
+  color: var(--encrypta-gray-700);
+}
+
+/* Icon-only action buttons (Shared By Me) */
+.btn-icon-action {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 2rem;
+  height: 2rem;
+  padding: 0;
+  border: 0;
+  border-radius: var(--encrypta-radius);
+  background: transparent;
+  color: var(--encrypta-gray-700);
+  font-size: 0.95rem;
+  cursor: pointer;
+  transition: all 0.15s ease-in-out;
+}
+
+.btn-icon-action:hover {
+  background: var(--encrypta-gray-100);
+  color: var(--encrypta-primary);
+}
+
+.btn-icon-action:active {
+  background: var(--encrypta-gray-200);
+  transform: scale(0.95);
+}
+
+.btn-icon-action:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+.btn-icon-action:disabled:hover {
+  background: transparent;
+  color: var(--encrypta-gray-700);
+}
+
+/* Danger variant for icon buttons */
+.btn-icon-action.btn-icon-danger:hover {
+  background: #fee;
+  color: var(--encrypta-danger);
+}
+
+.btn-icon-action.btn-icon-danger:active {
+  background: #fdd;
 }
 
 .file-preview-frame {

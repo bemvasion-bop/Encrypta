@@ -805,18 +805,20 @@ function Files() {
                         <td>
                           <div className="table-actions">
                             <button
-                              className="btn btn-outline-secondary btn-sm text-nowrap file-action-button"
+                              className="btn-text-action"
                               data-bs-toggle="modal"
                               data-bs-target="#previewModal"
                               onClick={() => viewFile(file)}
+                              title="View file"
                             >
                               <i className="bi bi-eye" aria-hidden="true"></i>
                               View
                             </button>
 
                             <button
-                              className="btn btn-primary btn-sm text-nowrap file-action-button"
+                              className="btn-text-action"
                               onClick={() => downloadFile(file.id, file.fileName)}
+                              title="Download file"
                             >
                               <i className="bi bi-download" aria-hidden="true"></i>
                               Download
@@ -825,16 +827,18 @@ function Files() {
                             {canModifyFiles && (
                               file.isEncrypted ? (
                                 <button
-                                  className="btn btn-success btn-sm text-nowrap file-action-button"
+                                  className="btn-text-action"
                                   onClick={() => decryptFile(file.id)}
+                                  title="Decrypt file"
                                 >
                                   <i className="bi bi-unlock" aria-hidden="true"></i>
                                   Decrypt
                                 </button>
                               ) : (
                                 <button
-                                  className="btn btn-warning btn-sm text-nowrap file-action-button"
+                                  className="btn-text-action"
                                   onClick={() => encryptFile(file.id)}
+                                  title="Encrypt file"
                                 >
                                   <i className="bi bi-lock" aria-hidden="true"></i>
                                   Encrypt
@@ -844,8 +848,9 @@ function Files() {
 
                           {canModifyFiles && (
                               <button
-                                className="btn btn-danger btn-sm text-nowrap file-action-button"
+                                className="btn-text-action"
                                 onClick={() => archiveFile(file)}
+                                title="Archive file"
                               >
                                 <i className="bi bi-archive" aria-hidden="true"></i>
                                 Archive
@@ -854,10 +859,11 @@ function Files() {
 
                           {canModifyFiles && (
                             <button
-                              className="btn btn-outline-primary btn-sm text-nowrap file-action-button"
+                              className="btn-text-action"
                               data-bs-toggle="modal"
                               data-bs-target="#shareModal"
                               onClick={() => openShareModal(file)}
+                              title="Share file"
                             >
                               <i className="bi bi-share" aria-hidden="true"></i>
                               Share
