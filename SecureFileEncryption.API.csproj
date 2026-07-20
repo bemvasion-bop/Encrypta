@@ -35,6 +35,14 @@
     <Content Include="wwwroot\**" CopyToPublishDirectory="PreserveNewest" />
   </ItemGroup>
 
+  <ItemGroup>
+  <!-- Publish AES encryption key -->
+    <None Update="secrets\encryption.key">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+      <CopyToPublishDirectory>PreserveNewest</CopyToPublishDirectory>
+    </None>
+  </ItemGroup>
+
   <Target Name="BuildReactApp" BeforeTargets="Build" Condition="'$(Configuration)' == 'Release' Or '$(PublishProfile)' != ''">
     <Message Text="Building React application..." Importance="high" />
     

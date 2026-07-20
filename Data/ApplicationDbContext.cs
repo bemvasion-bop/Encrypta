@@ -30,6 +30,8 @@ namespace SecureFileEncryption.API.Data
         public DbSet<SecureFileEncryption.API.Models.FileShare> FileShares =>
             Set<SecureFileEncryption.API.Models.FileShare>();
 
+        public DbSet<DepartmentSharingPolicy> DepartmentSharingPolicies => Set<DepartmentSharingPolicy>();
+
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {
             base.OnModelCreating(modelBuilder);
@@ -168,6 +170,23 @@ namespace SecureFileEncryption.API.Data
                 .WithMany(u => u.PasswordHistories)
                 .HasForeignKey(h => h.UserId)
                 .OnDelete(DeleteBehavior.Cascade);
+
+            // Department Sharing Policy relationships
+            modelBuilder.Entity<DepartmentSharingPolicy>()
+                .HasOne(dsp => dsp.SourceDepartment)
+                .WithMany(d => d.AllowedTargetDepartments)
+                .HasForeignKey(dsp => dsp.SourceDepartmentId)
+                .OnDelete(DeleteBehavior.Cascade);
+
+            modelBuilder.Entity<DepartmentSharingPolicy>()
+                .HasOne(dsp => dsp.TargetDepartment)
+                .WithMany(d => d.AllowedSourceDepartments)
+                .HasForeignKey(dsp => dsp.TargetDepartmentId)
+                .OnDelete(DeleteBehavior.Restrict);
+
+            modelBuilder.Entity<DepartmentSharingPolicy>()
+                .HasIndex(dsp => new { dsp.SourceDepartmentId, dsp.TargetDepartmentId })
+                .IsUnique();
         }
     }
 

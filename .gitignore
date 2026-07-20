@@ -39,8 +39,9 @@ Uploads/
 # JWT Secrets
 appsettings.Development.json
 
-# Encryption Secrets
-Secrets/
+# Secret files
+Secrets/*.key
+Secrets/*.json
 
-#Publish
+# Publish output
 publish/

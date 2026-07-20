@@ -8,6 +8,9 @@ using DotNetEnv;
 using SecureFileEncryption.API.Models;
 
 
+var builder = WebApplication.CreateBuilder(args);
+
+// Load .env for local development (optional)
 try
 {
     Env.Load();
@@ -16,7 +19,13 @@ catch
 {
     // Ignore if .env does not exist
 }
-var builder = WebApplication.CreateBuilder(args);
+
+// Load Secrets/connection.json if it exists
+builder.Configuration
+    .AddJsonFile(
+        Path.Combine("Secrets", "connection.json"),
+        optional: true,
+        reloadOnChange: false);
 
 // Add services to the container.
 

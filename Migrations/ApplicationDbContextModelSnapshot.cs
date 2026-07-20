@@ -50,7 +50,11 @@ namespace SecureFileEncryption.API.Migrations
 
                     b.HasKey("Id");
 
-                    b.ToTable("ActivityLogs");
+                    b.HasIndex("Timestamp");
+
+                    b.HasIndex("UserId");
+
+                    b.ToTable("ActivityLogs", (string)null);
                 });
 
             modelBuilder.Entity("SecureFileEncryption.API.Models.Department", b =>
@@ -70,7 +74,7 @@ namespace SecureFileEncryption.API.Migrations
                     b.HasIndex("DepartmentName")
                         .IsUnique();
 
-                    b.ToTable("Departments");
+                    b.ToTable("Departments", (string)null);
 
                     b.HasData(
                         new
@@ -98,6 +102,30 @@ namespace SecureFileEncryption.API.Migrations
                             Id = 5,
                             DepartmentName = "Operations"
                         });
+                });
+
+            modelBuilder.Entity("SecureFileEncryption.API.Models.DepartmentSharingPolicy", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<int>("SourceDepartmentId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("TargetDepartmentId")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("TargetDepartmentId");
+
+                    b.HasIndex("SourceDepartmentId", "TargetDepartmentId")
+                        .IsUnique();
+
+                    b.ToTable("DepartmentSharingPolicies", (string)null);
                 });
 
             modelBuilder.Entity("SecureFileEncryption.API.Models.FileRecord", b =>
@@ -144,7 +172,15 @@ namespace SecureFileEncryption.API.Migrations
 
                     b.HasKey("Id");
 
-                    b.ToTable("Files");
+                    b.HasIndex("IsArchived");
+
+                    b.HasIndex("IsEncrypted");
+
+                    b.HasIndex("OwnerId");
+
+                    b.HasIndex("UploadedAt");
+
+                    b.ToTable("Files", (string)null);
                 });
 
             modelBuilder.Entity("SecureFileEncryption.API.Models.FileShare", b =>
@@ -187,6 +223,12 @@ namespace SecureFileEncryption.API.Migrations
 
                     b.HasKey("Id");
 
+                    b.HasIndex("ExpirationDate");
+
+                    b.HasIndex("FileId");
+
+                    b.HasIndex("IsRevoked");
+
                     b.HasIndex("SharedByUserId");
 
                     b.HasIndex("SharedWithUserId");
@@ -194,7 +236,7 @@ namespace SecureFileEncryption.API.Migrations
                     b.HasIndex("FileId", "SharedWithUserId")
                         .IsUnique();
 
-                    b.ToTable("FileShares");
+                    b.ToTable("FileShares", (string)null);
                 });
 
             modelBuilder.Entity("SecureFileEncryption.API.Models.PasswordHistory", b =>
@@ -219,7 +261,7 @@ namespace SecureFileEncryption.API.Migrations
 
                     b.HasIndex("UserId");
 
-                    b.ToTable("PasswordHistories");
+                    b.ToTable("PasswordHistories", (string)null);
                 });
 
             modelBuilder.Entity("SecureFileEncryption.API.Models.Role", b =>
@@ -239,7 +281,7 @@ namespace SecureFileEncryption.API.Migrations
                     b.HasIndex("RoleName")
                         .IsUnique();
 
-                    b.ToTable("Roles");
+                    b.ToTable("Roles", (string)null);
 
                     b.HasData(
                         new
@@ -300,7 +342,7 @@ namespace SecureFileEncryption.API.Migrations
 
                     b.HasIndex("UserId");
 
-                    b.ToTable("SecurityAlerts");
+                    b.ToTable("SecurityAlerts", (string)null);
                 });
 
             modelBuilder.Entity("SecureFileEncryption.API.Models.User", b =>
@@ -358,14 +400,18 @@ namespace SecureFileEncryption.API.Migrations
 
                     b.HasKey("Id");
 
+                    b.HasIndex("CreatedAt");
+
                     b.HasIndex("DepartmentId");
 
                     b.HasIndex("Email")
                         .IsUnique();
 
+                    b.HasIndex("IsActive");
+
                     b.HasIndex("RoleId");
 
-                    b.ToTable("Users");
+                    b.ToTable("Users", (string)null);
                 });
 
             modelBuilder.Entity("SecureFileEncryption.API.Models.UserSession", b =>
@@ -405,9 +451,34 @@ namespace SecureFileEncryption.API.Migrations
 
                     b.HasKey("Id");
 
+                    b.HasIndex("Id");
+
+                    b.HasIndex("IsActive");
+
+                    b.HasIndex("LastActivity");
+
                     b.HasIndex("UserId");
 
-                    b.ToTable("Sessions");
+                    b.ToTable("Sessions", (string)null);
+                });
+
+            modelBuilder.Entity("SecureFileEncryption.API.Models.DepartmentSharingPolicy", b =>
+                {
+                    b.HasOne("SecureFileEncryption.API.Models.Department", "SourceDepartment")
+                        .WithMany("AllowedTargetDepartments")
+                        .HasForeignKey("SourceDepartmentId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("SecureFileEncryption.API.Models.Department", "TargetDepartment")
+                        .WithMany("AllowedSourceDepartments")
+                        .HasForeignKey("TargetDepartmentId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("SourceDepartment");
+
+                    b.Navigation("TargetDepartment");
                 });
 
             modelBuilder.Entity("SecureFileEncryption.API.Models.FileShare", b =>
@@ -490,6 +561,10 @@ namespace SecureFileEncryption.API.Migrations
 
             modelBuilder.Entity("SecureFileEncryption.API.Models.Department", b =>
                 {
+                    b.Navigation("AllowedSourceDepartments");
+
+                    b.Navigation("AllowedTargetDepartments");
+
                     b.Navigation("Users");
                 });
 

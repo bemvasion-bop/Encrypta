@@ -36,6 +36,32 @@ public class DepartmentsController : ControllerBase
         return Ok(departments);
     }
 
+    [HttpGet("{id}")]
+    public async Task<IActionResult> GetDepartment(int id)
+    {
+        var department = await _context.Departments
+            .AsNoTracking()
+            .FirstOrDefaultAsync(d => d.Id == id);
+
+        if (department == null)
+        {
+            return NotFound("Department not found");
+        }
+
+        var allowedDepartmentIds = await _context.DepartmentSharingPolicies
+            .AsNoTracking()
+            .Where(dsp => dsp.SourceDepartmentId == id)
+            .Select(dsp => dsp.TargetDepartmentId)
+            .ToListAsync();
+
+        return Ok(new
+        {
+            department.Id,
+            department.DepartmentName,
+            AllowedDepartmentIds = allowedDepartmentIds
+        });
+    }
+
     [HttpGet("{id}/employees")]
     public async Task<IActionResult> GetDepartmentEmployees(int id)
     {
@@ -92,7 +118,7 @@ public class DepartmentsController : ControllerBase
     }
 
     [HttpPut("{id}")]
-    public async Task<IActionResult> UpdateDepartment(int id, DepartmentRequest dto)
+    public async Task<IActionResult> UpdateDepartment(int id, UpdateDepartmentRequest dto)
     {
         var department = await _context.Departments.FindAsync(id);
 
@@ -109,6 +135,27 @@ public class DepartmentsController : ControllerBase
         }
 
         department.DepartmentName = dto.DepartmentName;
+
+        // Update sharing policies
+        var existingPolicies = await _context.DepartmentSharingPolicies
+            .Where(dsp => dsp.SourceDepartmentId == id)
+            .ToListAsync();
+
+        _context.DepartmentSharingPolicies.RemoveRange(existingPolicies);
+
+        if (dto.AllowedDepartmentIds != null && dto.AllowedDepartmentIds.Any())
+        {
+            var newPolicies = dto.AllowedDepartmentIds
+                .Select(targetId => new DepartmentSharingPolicy
+                {
+                    SourceDepartmentId = id,
+                    TargetDepartmentId = targetId
+                })
+                .ToList();
+
+            _context.DepartmentSharingPolicies.AddRange(newPolicies);
+        }
+
         AddAdminLog("Update Department", department.DepartmentName);
         await _context.SaveChangesAsync();
 
@@ -162,4 +209,11 @@ public class DepartmentsController : ControllerBase
 public class DepartmentRequest
 {
     public string DepartmentName { get; set; } = string.Empty;
+}
+
+public class UpdateDepartmentRequest
+{
+    public string DepartmentName { get; set; } = string.Empty;
+
+    public List<int>? AllowedDepartmentIds { get; set; }
 }

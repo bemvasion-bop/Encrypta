@@ -497,6 +497,62 @@ body {
   max-height: 70vh;
 }
 
+.sharing-policy-checkboxes {
+  max-height: 240px;
+  overflow-y: auto;
+  border: 1px solid var(--encrypta-border);
+  border-radius: var(--encrypta-radius);
+  padding: 0.75rem;
+  background: var(--encrypta-gray-50);
+}
+
+.sharing-policy-checkboxes .form-check {
+  margin-bottom: 0.5rem;
+}
+
+.sharing-policy-checkboxes .form-check:last-child {
+  margin-bottom: 0;
+}
+
+.sharing-policy-summary {
+  margin-top: 1rem;
+  border: 1px solid var(--encrypta-border);
+  border-radius: var(--encrypta-radius);
+  background: #f8fafc;
+  overflow: hidden;
+}
+
+.sharing-policy-summary-header {
+  padding: 0.6rem 0.85rem;
+  background: var(--encrypta-gray-100);
+  border-bottom: 1px solid var(--encrypta-border);
+  color: var(--encrypta-gray-700);
+  font-size: 0.8125rem;
+  font-weight: 700;
+  letter-spacing: 0;
+}
+
+.sharing-policy-summary-body {
+  padding: 0.85rem;
+  font-size: 0.875rem;
+  line-height: 1.5;
+}
+
+.sharing-policy-list {
+  margin: 0.5rem 0 0 0;
+  padding-left: 1.25rem;
+  list-style-type: disc;
+}
+
+.sharing-policy-list li {
+  margin-bottom: 0.25rem;
+  color: var(--encrypta-gray-700);
+}
+
+.sharing-policy-list li:last-child {
+  margin-bottom: 0;
+}
+
 .reports-chart {
   height: 280px;
   min-height: 280px;

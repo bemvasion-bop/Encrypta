@@ -34,13 +34,29 @@ public class FileSharesController : ControllerBase
             return Unauthorized();
         }
 
+        var currentUser = await _context.Users
+            .Include(u => u.Department)
+            .FirstOrDefaultAsync(u => u.Id == currentUserId.Value);
+
+        if (currentUser == null)
+        {
+            return Unauthorized();
+        }
+
+        // Get allowed department IDs based on sharing policy
+        var allowedDepartmentIds = await _context.DepartmentSharingPolicies
+            .Where(dsp => dsp.SourceDepartmentId == currentUser.DepartmentId)
+            .Select(dsp => dsp.TargetDepartmentId)
+            .ToListAsync();
+
         var users = await _context.Users
             .Include(u => u.Role)
             .Include(u => u.Department)
             .Where(u =>
                 u.Id != currentUserId.Value &&
                 u.IsActive &&
-                u.Role.RoleName == "Employee")
+                u.Role.RoleName == "Employee" &&
+                allowedDepartmentIds.Contains(u.DepartmentId))
             .OrderBy(u => u.FullName)
             .Select(u => new
             {
@@ -90,8 +106,13 @@ public class FileSharesController : ControllerBase
             return BadRequest("Cannot share a file with yourself");
         }
 
+        var sender = await _context.Users
+            .Include(u => u.Department)
+            .FirstOrDefaultAsync(u => u.Id == currentUserId.Value);
+
         var recipient = await _context.Users
             .Include(u => u.Role)
+            .Include(u => u.Department)
             .FirstOrDefaultAsync(u => u.Id == dto.SharedWithUserId);
 
         if (recipient == null || !recipient.IsActive)
@@ -102,6 +123,31 @@ public class FileSharesController : ControllerBase
         if (recipient.Role.RoleName != "Employee")
         {
             return BadRequest("Files can only be shared with co-employees.");
+        }
+
+        // Validate department sharing policy
+        if (sender != null && recipient != null && sender.Department != null && recipient.Department != null)
+        {
+            var isAllowed = await _context.DepartmentSharingPolicies
+                .AnyAsync(dsp =>
+                    dsp.SourceDepartmentId == sender.DepartmentId &&
+                    dsp.TargetDepartmentId == recipient.DepartmentId);
+
+            if (!isAllowed)
+            {
+                // Log the policy violation
+                _context.ActivityLogs.Add(new ActivityLog
+                {
+                    Action = "Department Policy Violation",
+                    FileName = $"{sender.Department.DepartmentName} attempted to share \"{file.OriginalFileName}\" with {recipient.Department.DepartmentName} but the department policy denied the request.",
+                    UserId = currentUserId,
+                    UserName = User.FindFirst(ClaimTypes.Name)?.Value ?? string.Empty
+                });
+
+                await _context.SaveChangesAsync();
+
+                return StatusCode(403, "Your department is not permitted to share files with the selected department.");
+            }
         }
 
         var existingShare = await _context.FileShares.FirstOrDefaultAsync(fs =>

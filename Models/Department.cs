@@ -10,4 +10,8 @@ public class Department
     public string DepartmentName { get; set; } = string.Empty;
 
     public ICollection<User> Users { get; set; } = new List<User>();
+
+    public ICollection<DepartmentSharingPolicy> AllowedTargetDepartments { get; set; } = new List<DepartmentSharingPolicy>();
+
+    public ICollection<DepartmentSharingPolicy> AllowedSourceDepartments { get; set; } = new List<DepartmentSharingPolicy>();
 }
